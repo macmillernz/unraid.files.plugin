@@ -24,13 +24,13 @@ built-in File Manager (Shares -> Browse) exactly where it is. That means no
 <!-- Version follows year.month.day.n - bump n for each same-day release,
      reset to 1 when the date changes. package.sh reads this value as its
      default (single source of truth) rather than generating its own. -->
-<!ENTITY version   "2026.11.28.3">
+<!ENTITY version   "2026.11.28.4">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/macmillernz/unraid.files.plugin/main/filesUI.plg">
 <!ENTITY SRC       "https://github.com/macmillernz/unraid.files.plugin/releases/download/&version;/filesUI-&version;.txz">
 <!-- MD5 of the .txz package.sh currently produces. Re-run package.sh and
      update this whenever source/ changes, or the plugin manager will
      refuse the download as corrupt. -->
-<!ENTITY MD5       "86b75d08dc9dc05c6b731a9fde93ac38">
+<!ENTITY MD5       "238b8da69e613fb6a513c9683601bc8b">
 <!ENTITY emhttp    "/usr/local/emhttp/plugins/&name;">
 <!ENTITY configdir "/boot/config/plugins/&name;">
 ]>
@@ -38,6 +38,10 @@ built-in File Manager (Shares -> Browse) exactly where it is. That means no
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" icon="files.png" min="6.12.0">
 
   <CHANGES>
+###2026.11.28.4
+- Fixed saving in the editor: the save never reached the server and timed
+  out. It now posts the same way as every other action in the plugin.
+
 ###2026.11.28.3
 - Fixed the editor getting stuck on "Saving…" when another program (such
   as a container's app) had the file locked. The save now gives up after

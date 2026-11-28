@@ -406,15 +406,15 @@ function files_ini_bytes(string $value): int {
 }
 
 /**
- * Largest file the editor accepts. A save posts the whole file back, so
- * it must also fit under post_max_size with room for the other fields -
- * otherwise PHP drops the body silently and the save looks like it
- * emptied the file.
+ * Largest file the editor accepts. A save posts the whole file back
+ * urlencoded, which can triple its size (every byte outside [A-Za-z0-9-_.~]
+ * becomes %XX), and the result must fit under post_max_size - otherwise
+ * PHP drops the body and the save would be refused.
  */
 function files_edit_limit(): int {
   $post = files_ini_bytes((string)ini_get('post_max_size'));
   if ($post <= 0) return FILES_EDIT_MAX;
-  return max(0, min(FILES_EDIT_MAX, $post - 64 * 1024));
+  return max(0, min(FILES_EDIT_MAX, intdiv($post - 64 * 1024, 3)));
 }
 
 /**

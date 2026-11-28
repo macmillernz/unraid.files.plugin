@@ -154,18 +154,21 @@ window.filesUI = window.filesUI || {};
 
   /* Text editor. readText returns { content, size, mtime, writable, limit }.
 
-     saveText posts multipart rather than urlencoded: the content can run
-     to megabytes, and percent-encoding it (twice, as post() does) would
-     triple its size against PHP's post_max_size. Multipart fields are not
-     url-decoded by PHP, so the path is encoded exactly once to match
-     ajax.php's single rawurldecode(), and the content is sent verbatim. */
+     saveText posts urlencoded, like every other POST in the plugin. It was
+     multipart (to avoid inflating the body), but on Unraid a multipart
+     POST to a plugin script never reaches PHP - nginx holds it with no
+     error anywhere and the browser waits for ever.
+
+     The path is encoded twice, as post() does, because ajax.php
+     rawurldecode()s it after PHP's own form decoding. The content is
+     encoded once and read from $_POST verbatim, so a literal "%41" in a
+     file survives the round trip. */
   app.readText = function (path) { return getJSON({ action: 'read', path: path }); };
   app.saveText = function (path, content, mtime, force) {
-    var form = new FormData();
-    form.append('path', enc(path));
-    form.append('content', content);
-    form.append('mtime', String(mtime || 0));
-    if (force) form.append('force', '1');
+    var body = 'path=' + enc(enc(path))
+      + '&mtime=' + enc(String(mtime || 0))
+      + (force ? '&force=1' : '')
+      + '&content=' + enc(content);
     // A save is small and synchronous server-side; if nothing has come back
     // in this long, something is stuck, and the editor must say so rather
     // than sit on "Saving…" for ever.
@@ -174,8 +177,11 @@ window.filesUI = window.filesUI || {};
     return fetch(AJAX + '?action=save', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'X-CSRF-Token': app.csrf() },
-      body: form,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRF-Token': app.csrf()
+      },
+      body: body,
       signal: abort ? abort.signal : undefined
     }).then(function (res) {
       clearTimeout(timer);
