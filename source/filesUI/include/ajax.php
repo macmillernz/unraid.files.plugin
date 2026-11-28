@@ -183,7 +183,7 @@ case 'save':
   }
 
   $error = files_write_text($file, $content);
-  if ($error !== '') files_fail($error, 500);
+  if ($error !== '') files_fail($error, strpos($error, 'locked') !== false ? 423 : 500);
   clearstatcache(true, $file);
   exit(json_encode([
     'ok'    => true,

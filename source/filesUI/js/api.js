@@ -166,12 +166,19 @@ window.filesUI = window.filesUI || {};
     form.append('content', content);
     form.append('mtime', String(mtime || 0));
     if (force) form.append('force', '1');
+    // A save is small and synchronous server-side; if nothing has come back
+    // in this long, something is stuck, and the editor must say so rather
+    // than sit on "Saving…" for ever.
+    var abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = abort && setTimeout(function () { abort.abort(); }, 30000);
     return fetch(AJAX + '?action=save', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'X-CSRF-Token': app.csrf() },
-      body: form
+      body: form,
+      signal: abort ? abort.signal : undefined
     }).then(function (res) {
+      clearTimeout(timer);
       return res.text().then(function (body) {
         var data = parseJSON(body);
         if (!res.ok) {
@@ -181,6 +188,13 @@ window.filesUI = window.filesUI || {};
         }
         return data;
       }, function () { throw new Error(res.status + ' ' + res.statusText); });
+    }, function (err) {
+      clearTimeout(timer);
+      if (err && err.name === 'AbortError') {
+        throw new Error('The server did not answer within 30 seconds. The file may not have been saved - '
+          + 'close the editor and reopen the file to check');
+      }
+      throw err;
     });
   };
 

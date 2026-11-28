@@ -438,7 +438,20 @@ function files_write_text(string $file, string $content): string {
 
   $fh = @fopen($file, 'c');
   if ($fh === false) return 'Could not open the file for writing';
-  if (!flock($fh, LOCK_EX)) { fclose($fh); return 'Could not lock the file'; }
+  /* Never block on the lock. Apps that hold their config open - .NET ones
+     like the *arr family lock files they have open via flock() - would
+     otherwise stall the save indefinitely: PHP's time limit doesn't count
+     time spent waiting in a syscall, so the request simply never answers.
+     Nothing has been truncated at this point, so giving up is safe. */
+  $locked = false;
+  for ($i = 0; $i < 50 && !$locked; $i++) {
+    $locked = flock($fh, LOCK_EX | LOCK_NB);
+    if (!$locked) usleep(100000);
+  }
+  if (!$locked) {
+    fclose($fh);
+    return 'The file is locked by another program (is a container using it?). Stop it and try again';
+  }
   $ok = ftruncate($fh, 0) && rewind($fh);
   $written = 0;
   while ($ok && $written < strlen($content)) {
