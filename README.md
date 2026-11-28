@@ -22,6 +22,16 @@ drive). Nothing outside those roots is reachable.
   PDFs and text/code render inline; anything else shows a metadata card with
   a Download button. `Space` toggles it, arrow keys move it through the
   folder, `Esc` closes it.
+- **Edit** — clicking a text or config file (`.txt`, `.yml`, `.xml`, `.ini`,
+  `.conf`, `.json`, scripts, extensionless files like `go`, …) opens it in a
+  plain-text editor that takes the file list's place, with line numbers and
+  **Save** / **Discard**. `Ctrl/Cmd+S` saves, `Esc` closes, `Tab` indents.
+  Any other file can be opened with **Edit** from the right-click menu.
+  Files keep their line endings (CRLF stays CRLF), owner and permissions.
+  A save is refused if the file changed on disk since it was opened, unless
+  you choose to overwrite. Binary, non-UTF-8 and very large files (over
+  2 MB) go to the preview panel instead. Leaving the folder or the page with
+  unsaved changes asks first.
 - **Archive** — compress a selection to `.7z` or `.zip`, or extract an
   archive (7z, zip, rar, tar, gz, xz, iso…) into a folder, using 7-Zip on
   the server. Runs in the background with progress and cancel; results are
@@ -62,6 +72,20 @@ this plugin's own `mkfile` endpoint, which applies the same `/mnt`-and-`/boot`
 gate and gives the new file the same `nobody:users` / `0666` that Unraid gives
 an uploaded one. It is POST-only so Unraid's global CSRF guard covers it.
 
+Saving from the editor is the other exception: Unraid's file manager has no
+way to change a file's contents. The `save` endpoint writes the file in place
+rather than via a temp file and rename, so the file keeps its inode, owner,
+mode and hard links, and a file on a user share stays on the disk it was on
+(a temp file under `/mnt/user` can be allocated to a different disk). It
+checks free space first, compares the modification time the editor loaded
+against the one on disk to catch concurrent changes, and is POST-only like
+`mkfile`.
+
+Copy and move keep running after you leave the page, because the daemon runs
+them, not the browser. Opening the tab while one is running shows it in the
+progress strip straight away, using the job Control.php recorded in
+`/var/tmp/file.manager.active`.
+
 Styling comes from Unraid's own CSS custom properties, so the plugin follows
 whichever theme is selected rather than looking static regardless of it.
 
@@ -98,6 +122,7 @@ source/filesUI/
   css/filesUI.css
   js/api.js                  fetch wrappers, Control.php calls, formatting
   js/modal.js                the one reusable dialog shell
+  js/editor.js               plain-text editor that replaces the file list
   js/contextMenu.js          right-click menu
   js/tree.js                 folder tree (also used as the copy/move picker)
   js/preview.js              preview flyout

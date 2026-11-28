@@ -380,3 +380,94 @@ function files_archive_clear(): void {
   if (files_archive_status()['state'] === 'running') return;
   foreach (['job', 'pid', 'log', 'rc', 'marker'] as $f) @unlink("$s/$f");
 }
+
+/* ------------------------------------------------------------ text editor
+ *
+ * The third exception to "every mutation goes through Control.php":
+ * Unraid's file manager has no way to change a file's contents. Saving is
+ * synchronous and small (capped below), so like mkfile it is done here
+ * rather than queued behind whatever copy is running.
+ */
+
+/** Hard cap on what the editor will open. Config files are kilobytes. */
+const FILES_EDIT_MAX = 2 * 1024 * 1024;
+
+/** PHP's post_max_size in bytes ("8M" -> 8388608; 0 means unlimited). */
+function files_ini_bytes(string $value): int {
+  $value = trim($value);
+  if ($value === '') return 0;
+  $n = (int)$value;
+  switch (strtolower(substr($value, -1))) {
+    case 'g': $n *= 1024;
+    case 'm': $n *= 1024;
+    case 'k': $n *= 1024;
+  }
+  return $n;
+}
+
+/**
+ * Largest file the editor accepts. A save posts the whole file back, so
+ * it must also fit under post_max_size with room for the other fields -
+ * otherwise PHP drops the body silently and the save looks like it
+ * emptied the file.
+ */
+function files_edit_limit(): int {
+  $post = files_ini_bytes((string)ini_get('post_max_size'));
+  if ($post <= 0) return FILES_EDIT_MAX;
+  return max(0, min(FILES_EDIT_MAX, $post - 64 * 1024));
+}
+
+/**
+ * Write $content over $file in place. In place rather than temp-and-rename
+ * so the file keeps its inode, owner, mode and hard links, and so a file
+ * on a user share stays on the disk it was on - a temp file created under
+ * /mnt/user can be allocated to a different disk, and renaming it over
+ * the original then moves the file. Free space is checked up front
+ * because a truncate-then-fail would lose the original.
+ *
+ * Returns '' on success or an error message.
+ */
+function files_write_text(string $file, string $content): string {
+  clearstatcache(true, $file);
+  $old = (int)@filesize($file);
+  $grow = strlen($content) - $old;
+  if ($grow > 0) {
+    $free = @disk_free_space(dirname($file));
+    if ($free !== false && $free < $grow + 1024 * 1024) return 'Not enough free space to save';
+  }
+
+  $fh = @fopen($file, 'c');
+  if ($fh === false) return 'Could not open the file for writing';
+  if (!flock($fh, LOCK_EX)) { fclose($fh); return 'Could not lock the file'; }
+  $ok = ftruncate($fh, 0) && rewind($fh);
+  $written = 0;
+  while ($ok && $written < strlen($content)) {
+    $n = fwrite($fh, substr($content, $written, 1 << 20));
+    if ($n === false || $n === 0) $ok = false;
+    else $written += $n;
+  }
+  $ok = $ok && fflush($fh);
+  flock($fh, LOCK_UN);
+  fclose($fh);
+  return $ok ? '' : 'Writing the file failed part-way - check the disk';
+}
+
+/* --------------------------------------------------- file-operation jobs
+ *
+ * Control.php records the job the file_manager daemon is running in
+ * /var/tmp/file.manager.active (an ini file) and the daemon removes it
+ * when the job ends. Reading it lets a page opened mid-operation show the
+ * job straight away instead of waiting for the next progress message.
+ */
+
+const FILES_FM_ACTIVE = '/var/tmp/file.manager.active';
+
+/** Title of the running file operation, '' if unknown, or null if none. */
+function files_active_job(): ?string {
+  if (!file_exists(FILES_FM_ACTIVE)) return null;
+  $ini = @parse_ini_file(FILES_FM_ACTIVE);
+  $title = is_array($ini) ? (string)($ini['title'] ?? '') : '';
+  // Stored still url-encoded (and sometimes html-escaped) as Control.php
+  // received it; undo both for display.
+  return trim(html_entity_decode(rawurldecode($title), ENT_QUOTES));
+}

@@ -152,6 +152,38 @@ window.filesUI = window.filesUI || {};
   app.archiveCancel  = function () { return post('archive_cancel', {}); };
   app.archiveDismiss = function () { return post('archive_dismiss', {}); };
 
+  /* Text editor. readText returns { content, size, mtime, writable, limit }.
+
+     saveText posts multipart rather than urlencoded: the content can run
+     to megabytes, and percent-encoding it (twice, as post() does) would
+     triple its size against PHP's post_max_size. Multipart fields are not
+     url-decoded by PHP, so the path is encoded exactly once to match
+     ajax.php's single rawurldecode(), and the content is sent verbatim. */
+  app.readText = function (path) { return getJSON({ action: 'read', path: path }); };
+  app.saveText = function (path, content, mtime, force) {
+    var form = new FormData();
+    form.append('path', enc(path));
+    form.append('content', content);
+    form.append('mtime', String(mtime || 0));
+    if (force) form.append('force', '1');
+    return fetch(AJAX + '?action=save', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-Token': app.csrf() },
+      body: form
+    }).then(function (res) {
+      return res.text().then(function (body) {
+        var data = parseJSON(body);
+        if (!res.ok) {
+          var err = new Error(data.error || (res.status + ' ' + res.statusText));
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      }, function () { throw new Error(res.status + ' ' + res.statusText); });
+    });
+  };
+
   /* URL that serves a file for *display* rather than download - used by
      the preview panel for images, video, audio, PDFs and text. */
   app.inlineUrl = function (path) {

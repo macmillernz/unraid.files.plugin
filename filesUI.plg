@@ -24,13 +24,13 @@ built-in File Manager (Shares -> Browse) exactly where it is. That means no
 <!-- Version follows year.month.day.n - bump n for each same-day release,
      reset to 1 when the date changes. package.sh reads this value as its
      default (single source of truth) rather than generating its own. -->
-<!ENTITY version   "2026.10.13.1">
+<!ENTITY version   "2026.11.28.1">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/macmillernz/unraid.files.plugin/main/filesUI.plg">
 <!ENTITY SRC       "https://github.com/macmillernz/unraid.files.plugin/releases/download/&version;/filesUI-&version;.txz">
 <!-- MD5 of the .txz package.sh currently produces. Re-run package.sh and
      update this whenever source/ changes, or the plugin manager will
      refuse the download as corrupt. -->
-<!ENTITY MD5       "b5c7de0405cdfa11038bd54ba6b724ea">
+<!ENTITY MD5       "e16e411569638e06610efc1922ca75f2">
 <!ENTITY emhttp    "/usr/local/emhttp/plugins/&name;">
 <!ENTITY configdir "/boot/config/plugins/&name;">
 ]>
@@ -38,6 +38,17 @@ built-in File Manager (Shares -> Browse) exactly where it is. That means no
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" icon="files.png" min="6.12.0">
 
   <CHANGES>
+###2026.11.28.1
+- Text editor: clicking a text or config file (.txt, .yml, .xml, .ini,
+  .conf, .json, scripts, extensionless files like go) opens it in place
+  of the file list, with line numbers, Save and Discard. Ctrl/Cmd+S
+  saves, Esc closes. Any file can be opened via Edit in the right-click
+  menu. Saves in place, keeping line endings, owner and permissions, and
+  warns if the file changed on disk since it was opened.
+- A copy or move that is already running when the Files tab is opened
+  now shows in the progress strip straight away, and the strip no longer
+  closes early when a long job goes quiet.
+
 ###2026.10.13.1
 - New Compress and Extract actions, in the selection bar and the
   right-click menu, using 7-Zip on the server. Compress writes a .7z or

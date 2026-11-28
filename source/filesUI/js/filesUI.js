@@ -55,6 +55,16 @@ window.filesUI = window.filesUI || {};
   /* -------------------------------------------------------- navigation */
 
   function navigate(path, skipReveal) {
+    // The editor sits where the list is; leaving the folder closes it, but
+    // never silently throws away unsaved edits.
+    if (app.editor && app.editor.isOpen()) {
+      return app.editor.guard(function () { return navigate(path, skipReveal); })
+        .then(function (result) {
+          // Kept editing: put the tree highlight back on this folder.
+          if (result === false && tree) tree.reveal(current);
+          return result;
+        });
+    }
     current = path;
     selected = {};
     focusIndex = -1;
@@ -401,6 +411,7 @@ window.filesUI = window.filesUI || {};
 
     // Rename acts on exactly one item; everything else handles a set.
     els.selectionBar.querySelector('[data-op=rename]').disabled = items.length !== 1;
+    els.selectionBar.querySelector('[data-op=edit]').disabled = !(items.length === 1 && !items[0].dir);
     // Extract acts on exactly one archive file.
     els.selectionBar.querySelector('[data-op=extract]').disabled =
       !(items.length === 1 && app.archive.isArchive(items[0]));
@@ -411,8 +422,13 @@ window.filesUI = window.filesUI || {};
   function activate(entry) {
     if (entry.dir) {
       navigate(app.join(current, entry.name));
+    } else if (app.editor.canEdit(entry)) {
+      // Text and config files open straight into the editor, which takes
+      // the list's place. If the file turns out to be binary or too big,
+      // the editor hands it to the preview panel instead.
+      app.editor.open(withPath(entry));
     } else {
-      // Opening a file shows it in the preview flyout rather than
+      // Opening any other file shows it in the preview flyout rather than
       // downloading it. The panel carries its own Download button (and
       // falls back to a metadata card for anything the browser can't
       // render), so nothing is lost and the common case - "what is this
@@ -440,6 +456,7 @@ window.filesUI = window.filesUI || {};
 
     switch (op) {
       case 'new':       app.ops.create(current); break;
+      case 'edit':      if (items.length === 1 && !items[0].dir) app.editor.open(items[0]); break;
       case 'preview':   {
         // Preview acts on one file; with a mixed selection take the first
         // file in it rather than refusing outright.
@@ -473,6 +490,7 @@ window.filesUI = window.filesUI || {};
     var onlyFile = single && !items[0].dir;
     var menu = [
       { header: single ? items[0].name : items.length + ' items selected' },
+      { label: 'Edit',    icon: 'pencil', disabled: !onlyFile, action: function () { runOp('edit', items); } },
       { label: 'Preview', icon: 'eye', disabled: !onlyFile, action: function () { runOp('preview', items); } },
       { label: 'Download', icon: 'download', action: function () { runOp('download', items); } },
       { label: 'Copy',     icon: 'copy',     action: function () { runOp('copy', items); } },
@@ -649,6 +667,8 @@ window.filesUI = window.filesUI || {};
     document.addEventListener('keydown', function (e) {
       // Never hijack keys while a dialog is open or the user is typing.
       if (!document.getElementById('filesUI-modal-overlay').hidden) return;
+      // The list is hidden behind the editor, which has its own keys.
+      if (app.editor.isOpen()) return;
       var tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'select' || tag === 'textarea') {
         if (e.key === 'Escape' && e.target === els.filter) {
@@ -897,6 +917,9 @@ window.filesUI = window.filesUI || {};
      and then simply never runs. */
   function checkEngine() {
     app.engine().then(function (state) {
+      // A copy/move started before this page was opened is still running
+      // server-side; show it rather than an idle page.
+      if (state.running && state.active) app.ops.resume(state.title);
       if (state.running) return;
       els.status.innerHTML = '<span class="filesUI-status-warn">'
         + '<i class="fa fa-exclamation-triangle"></i> '

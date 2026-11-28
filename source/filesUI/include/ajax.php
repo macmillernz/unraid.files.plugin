@@ -18,8 +18,8 @@
  * mode Unraid gives an uploaded file (nobody:users, 0666) so a new file in
  * a share is usable over SMB rather than root-owned.
  *
- * The other exception is 7-Zip compress/extract - see the archive section
- * below.
+ * The other exceptions are 7-Zip compress/extract and saving a file from
+ * the text editor - see their sections below.
  *
  * CSRF for POSTs is already enforced globally by
  * webGui/include/local_prepend.php (php.ini auto_prepend_file) before this
@@ -119,9 +119,76 @@ case 'engine':
   $out = [];
   $rc = 0;
   @exec("pgrep -f 'php .*webGui/nchan/file_manager$' 2>/dev/null", $out, $rc);
+  $job = files_active_job();
   exit(json_encode([
     'running' => $rc === 0 && !empty($out),
-    'queued'  => file_exists('/var/tmp/file.manager.active'),
+    'queued'  => $job !== null,
+    // The operation in progress, so a page opened mid-job can pick it up.
+    'active'  => $job !== null,
+    'title'   => $job ?? '',
+  ]));
+
+/* ---------------------------------------------------------- text editor
+ *
+ * read returns the whole file as JSON; save writes it back. See
+ * files_write_text() for why this is done here, in place.
+ */
+
+case 'read':
+  $file = files_valid_file($path);
+  if ($file === '') files_fail('Not a file under /mnt or /boot', 404);
+  if (!is_readable($file)) files_fail('Permission denied', 403);
+  clearstatcache(true, $file);
+  $size = (int)@filesize($file);
+  $limit = files_edit_limit();
+  if ($size > $limit) {
+    files_fail('Too large to edit here ('.round($size / 1048576, 1).' MB; the limit is '
+      .round($limit / 1048576, 1).' MB)', 413);
+  }
+  $content = @file_get_contents($file);
+  if ($content === false) files_fail('Could not read the file', 500);
+  // Refuse rather than mangle: a NUL byte means binary, and anything that
+  // isn't UTF-8 would be re-encoded by the browser on save.
+  if (strpos($content, "\0") !== false) files_fail('This looks like a binary file', 415);
+  if (!preg_match('//u', $content)) files_fail('This file is not UTF-8 text', 415);
+  exit(json_encode([
+    'path'     => $file,
+    'content'  => $content,
+    'size'     => $size,
+    'mtime'    => (int)@filemtime($file),
+    'writable' => is_writable($file),
+    'limit'    => $limit,
+  ]));
+
+case 'save':
+  // POST-only, so Unraid's global CSRF guard applies (see file header).
+  if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') files_fail('POST required', 405);
+  $file = files_valid_file($path);
+  if ($file === '') files_fail('Not a file under /mnt or /boot', 404);
+  if (!isset($_POST['content'])) {
+    // PHP discards the whole body when it exceeds post_max_size.
+    files_fail('The file did not reach the server - it may be too large', 413);
+  }
+  $content = (string)$_POST['content'];
+  if (strlen($content) > files_edit_limit()) files_fail('Too large to save here', 413);
+  if (!is_writable($file)) files_fail('This file is read-only', 403);
+
+  // Refuse to overwrite a change made elsewhere since the editor loaded
+  // the file, unless the user has seen the warning and chosen to.
+  clearstatcache(true, $file);
+  $mtime = (int)@filemtime($file);
+  $expected = (int)($_POST['mtime'] ?? 0);
+  if (($_POST['force'] ?? '') !== '1' && $expected && $mtime !== $expected) {
+    files_fail('The file was changed by something else since you opened it', 409);
+  }
+
+  $error = files_write_text($file, $content);
+  if ($error !== '') files_fail($error, 500);
+  clearstatcache(true, $file);
+  exit(json_encode([
+    'ok'    => true,
+    'size'  => (int)@filesize($file),
+    'mtime' => (int)@filemtime($file),
   ]));
 
 case 'mkfile':

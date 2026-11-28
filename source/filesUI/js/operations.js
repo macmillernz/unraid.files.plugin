@@ -187,12 +187,26 @@ window.filesUI = window.filesUI || {};
   function resetWatchdog() {
     clearTimeout(watchdog);
     watchdog = setTimeout(function () {
-      // Nothing heard for a while - treat the operation as finished and
-      // re-read the folder, which is the source of truth either way.
+      // Nothing heard for a while. Before calling it finished, ask the
+      // server: a job can go quiet without ending (deleting a big tree,
+      // rsync working through one huge file), and a page reopened
+      // mid-job may not hear anything until the next progress line.
+      app.engine().then(function (state) {
+        if (!running) return;
+        if (state.running && state.active) { resetWatchdog(); return; }
+        finish();
+      }, function () {
+        if (running) finish();
+      });
+    }, SILENCE_TIMEOUT);
+
+    function finish() {
+      // Treat the operation as finished and re-read the folder, which is
+      // the source of truth either way.
       endProgress();
       app.setStatus('');
       app.refresh();
-    }, SILENCE_TIMEOUT);
+    }
   }
 
   function endProgress() {
@@ -584,6 +598,17 @@ window.filesUI = window.filesUI || {};
   };
 
   ops.isRunning = function () { return running; };
+
+  /* Show an operation that was already running when the page opened -
+     started earlier from this tab before it was closed, from another
+     browser, or from Unraid's own File Manager. The job itself never
+     depended on the page; this only reconnects the progress strip to it.
+     Live figures arrive with the daemon's next status message. */
+  ops.resume = function (title) {
+    if (running) return;
+    beginProgress(title || 'File operation in progress');
+    textEl.textContent = 'Reconnecting to the running operation…';
+  };
   ops.startMonitor = startMonitor;
 
   app.ops = ops;

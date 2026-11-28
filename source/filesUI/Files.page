@@ -54,6 +54,7 @@ Nchan="file_manager"
   <div id="filesUI-selection-bar" class="filesUI-selection-bar" hidden>
     <span id="filesUI-selection-count" class="filesUI-selection-count"></span>
     <div class="filesUI-selection-actions">
+      <button data-op="edit"     class="filesUI-btn filesUI-btn-small"><i class="fa fa-pencil"></i> Edit</button>
       <button data-op="preview"  class="filesUI-btn filesUI-btn-small"><i class="fa fa-eye"></i> Preview</button>
       <button data-op="download" class="filesUI-btn filesUI-btn-small"><i class="fa fa-download"></i> Download</button>
       <button data-op="copy"     class="filesUI-btn filesUI-btn-small"><i class="fa fa-copy"></i> Copy</button>
@@ -124,6 +125,35 @@ Nchan="file_manager"
       <div id="filesUI-empty" class="filesUI-empty" hidden>This folder is empty.</div>
       <div id="filesUI-drop" class="filesUI-drop"><i class="fa fa-upload"></i> Drop files to upload</div>
     </section>
+
+    <!-- Text editor. Takes the file list's place while a file is open
+         (the root gets .is-editing); filled in by js/editor.js. -->
+    <section id="filesUI-editor" class="filesUI-editor" aria-hidden="true" aria-label="Text editor">
+      <header class="filesUI-editor-head">
+        <i class="fa fa-file-text-o filesUI-editor-icon"></i>
+        <div class="filesUI-editor-names">
+          <span id="filesUI-editor-title" class="filesUI-editor-title"></span>
+          <span id="filesUI-editor-path" class="filesUI-editor-path"></span>
+        </div>
+        <span id="filesUI-editor-state" class="filesUI-editor-state" aria-live="polite"></span>
+        <button id="filesUI-editor-discard" class="filesUI-btn filesUI-btn-small" title="Throw away changes and close (Esc)">
+          <i class="fa fa-undo"></i> Discard</button>
+        <button id="filesUI-editor-save" class="filesUI-btn filesUI-btn-small" title="Save (Ctrl+S)">
+          <i class="fa fa-save"></i> Save</button>
+        <button id="filesUI-editor-close" class="filesUI-btn filesUI-btn-icon" title="Close editor">
+          <i class="fa fa-times"></i></button>
+      </header>
+      <div id="filesUI-editor-notice" class="filesUI-editor-notice" hidden></div>
+      <div class="filesUI-editor-body">
+        <pre id="filesUI-editor-gutter" class="filesUI-editor-gutter" aria-hidden="true"></pre>
+        <textarea id="filesUI-editor-text" class="filesUI-editor-text" wrap="off"
+                  spellcheck="false" autocomplete="off" autocapitalize="off"
+                  aria-label="File contents"></textarea>
+      </div>
+      <footer class="filesUI-editor-foot">
+        <span id="filesUI-editor-info"></span>
+      </footer>
+    </section>
   </div>
 
   <div class="filesUI-statusbar">
@@ -165,6 +195,7 @@ Nchan="file_manager"
 <script src="<?autov('/plugins/filesUI/js/contextMenu.js')?>"></script>
 <script src="<?autov('/plugins/filesUI/js/tree.js')?>"></script>
 <script src="<?autov('/plugins/filesUI/js/preview.js')?>"></script>
+<script src="<?autov('/plugins/filesUI/js/editor.js')?>"></script>
 <script src="<?autov('/plugins/filesUI/js/operations.js')?>"></script>
 <script src="<?autov('/plugins/filesUI/js/transfer.js')?>"></script>
 <script src="<?autov('/plugins/filesUI/js/archive.js')?>"></script>

@@ -323,6 +323,82 @@
 }
 .filesUI-preview-metadata span { white-space: nowrap; }
 
+/* ------------------------------------------------------- text editor */
+
+/* The editor takes the file list's place: same flex slot, list hidden.
+   The selection bar acts on list rows, so it goes too while editing. */
+.filesUI-editor { display: none; }
+#filesUI-root.is-editing .filesUI-pane { display: none; }
+#filesUI-root.is-editing .filesUI-selection-bar { display: none; }
+#filesUI-root.is-editing .filesUI-editor {
+  display: flex; flex-direction: column;
+  flex: 1 1 auto; min-width: 0; min-height: 0;
+  background: var(--background-color);
+}
+
+.filesUI-editor-head {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  padding: 7px 10px 7px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--mild-background-color);
+}
+.filesUI-editor-icon { color: var(--alt-text-color); }
+.filesUI-editor-names {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: baseline; gap: 10px;
+}
+.filesUI-editor-title { font-weight: bold; font-size: 13px; white-space: nowrap; }
+.filesUI-editor-path {
+  font-size: 11px; color: var(--alt-text-color);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
+}
+.filesUI-editor-state { font-size: 12px; color: var(--alt-text-color); white-space: nowrap; }
+.filesUI-editor-state.is-dirty { color: var(--orange-500); }
+
+.filesUI-editor-notice {
+  flex: 0 0 auto; padding: 6px 14px; font-size: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.filesUI-editor-notice[hidden] { display: none; }
+.filesUI-editor-notice.is-warn  { color: var(--alt-text-color); }
+.filesUI-editor-notice.is-error { color: var(--red-800); font-weight: bold; }
+.filesUI-editor-notice i { margin-right: 4px; }
+
+/* Gutter and text share font metrics exactly, so line N of the gutter
+   sits beside line N of the text; the gutter's scroll is driven from the
+   textarea's in js/editor.js. */
+.filesUI-editor-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.filesUI-editor-gutter, .filesUI-editor-text {
+  margin: 0; padding: 8px 10px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12px; line-height: 18px;
+  box-sizing: border-box; height: 100%;
+}
+.filesUI-editor-gutter {
+  flex: 0 0 auto; min-width: 44px; overflow: hidden;
+  /* Extra room at the end so the gutter can scroll as far as the text,
+     whose horizontal scrollbar eats into its height. */
+  padding-bottom: 32px;
+  text-align: right; user-select: none;
+  color: var(--alt-text-color); opacity: 0.7;
+  background: var(--mild-background-color);
+  border-right: 1px solid var(--border-color);
+}
+.filesUI-editor-text {
+  flex: 1 1 auto; min-width: 0; width: auto; max-width: none;
+  border: 0; border-radius: 0; outline: none; resize: none;
+  white-space: pre; overflow: auto; tab-size: 4;
+  color: var(--text-color); background: var(--background-color);
+}
+.filesUI-editor-text[readonly] { opacity: 0.85; }
+
+.filesUI-editor-foot {
+  flex: 0 0 auto; padding: 4px 14px; font-size: 11px; white-space: pre;
+  color: var(--alt-text-color);
+  border-top: 1px solid var(--border-color);
+  background: var(--mild-background-color);
+}
+
 /* --------------------------------------------------------- status bar */
 
 .filesUI-statusbar {
