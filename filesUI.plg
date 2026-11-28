@@ -24,13 +24,13 @@ built-in File Manager (Shares -> Browse) exactly where it is. That means no
 <!-- Version follows year.month.day.n - bump n for each same-day release,
      reset to 1 when the date changes. package.sh reads this value as its
      default (single source of truth) rather than generating its own. -->
-<!ENTITY version   "2026.11.28.1">
+<!ENTITY version   "2026.11.28.2">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/macmillernz/unraid.files.plugin/main/filesUI.plg">
 <!ENTITY SRC       "https://github.com/macmillernz/unraid.files.plugin/releases/download/&version;/filesUI-&version;.txz">
 <!-- MD5 of the .txz package.sh currently produces. Re-run package.sh and
      update this whenever source/ changes, or the plugin manager will
      refuse the download as corrupt. -->
-<!ENTITY MD5       "e16e411569638e06610efc1922ca75f2">
+<!ENTITY MD5       "acf71c28bf879434e12d753e0391a15e">
 <!ENTITY emhttp    "/usr/local/emhttp/plugins/&name;">
 <!ENTITY configdir "/boot/config/plugins/&name;">
 ]>
@@ -38,6 +38,11 @@ built-in File Manager (Shares -> Browse) exactly where it is. That means no
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" icon="files.png" min="6.12.0">
 
   <CHANGES>
+###2026.11.28.2
+- Fixed the editor layout: the line numbers filled the whole editor and
+  squeezed the text into a sliver on the right, the file path was shown
+  with its slash at the wrong end, and the status footer was too tall.
+
 ###2026.11.28.1
 - Text editor: clicking a text or config file (.txt, .yml, .xml, .ini,
   .conf, .json, scripts, extensionless files like go) opens it in place

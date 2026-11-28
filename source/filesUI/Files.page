@@ -145,14 +145,12 @@ Nchan="file_manager"
       </header>
       <div id="filesUI-editor-notice" class="filesUI-editor-notice" hidden></div>
       <div class="filesUI-editor-body">
-        <pre id="filesUI-editor-gutter" class="filesUI-editor-gutter" aria-hidden="true"></pre>
+        <div id="filesUI-editor-gutter" class="filesUI-editor-gutter" aria-hidden="true"></div>
         <textarea id="filesUI-editor-text" class="filesUI-editor-text" wrap="off"
                   spellcheck="false" autocomplete="off" autocapitalize="off"
                   aria-label="File contents"></textarea>
       </div>
-      <footer class="filesUI-editor-foot">
-        <span id="filesUI-editor-info"></span>
-      </footer>
+      <footer class="filesUI-editor-foot"><span id="filesUI-editor-info"></span></footer>
     </section>
   </div>
 

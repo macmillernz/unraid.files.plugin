@@ -350,9 +350,10 @@
 .filesUI-editor-title { font-weight: bold; font-size: 13px; white-space: nowrap; }
 .filesUI-editor-path {
   font-size: 11px; color: var(--alt-text-color);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .filesUI-editor-state { font-size: 12px; color: var(--alt-text-color); white-space: nowrap; }
+#filesUI-editor-info { white-space: pre; }
 .filesUI-editor-state.is-dirty { color: var(--orange-500); }
 
 .filesUI-editor-notice {
@@ -366,16 +367,21 @@
 
 /* Gutter and text share font metrics exactly, so line N of the gutter
    sits beside line N of the text; the gutter's scroll is driven from the
-   textarea's in js/editor.js. */
+   textarea's in js/editor.js.
+
+   Sizes are pinned with the #filesUI-root prefix because Unraid's theme
+   styles bare textarea (and pre) elements with fixed widths, which beat a
+   plain class selector and squeezed the text to a sliver. */
 .filesUI-editor-body { flex: 1 1 auto; min-height: 0; display: flex; }
-.filesUI-editor-gutter, .filesUI-editor-text {
+#filesUI-root .filesUI-editor-gutter, #filesUI-root .filesUI-editor-text {
   margin: 0; padding: 8px 10px;
   font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
   font-size: 12px; line-height: 18px;
   box-sizing: border-box; height: 100%;
 }
-.filesUI-editor-gutter {
-  flex: 0 0 auto; min-width: 44px; overflow: hidden;
+#filesUI-root .filesUI-editor-gutter {
+  flex: 0 0 auto; width: auto; min-width: 44px; max-width: none; overflow: hidden;
+  white-space: pre;
   /* Extra room at the end so the gutter can scroll as far as the text,
      whose horizontal scrollbar eats into its height. */
   padding-bottom: 32px;
@@ -384,16 +390,16 @@
   background: var(--mild-background-color);
   border-right: 1px solid var(--border-color);
 }
-.filesUI-editor-text {
-  flex: 1 1 auto; min-width: 0; width: auto; max-width: none;
+#filesUI-root .filesUI-editor-text {
+  flex: 1 1 0; width: 0; min-width: 0; max-width: none; min-height: 0;
   border: 0; border-radius: 0; outline: none; resize: none;
   white-space: pre; overflow: auto; tab-size: 4;
   color: var(--text-color); background: var(--background-color);
 }
-.filesUI-editor-text[readonly] { opacity: 0.85; }
+#filesUI-root .filesUI-editor-text[readonly] { opacity: 0.85; }
 
 .filesUI-editor-foot {
-  flex: 0 0 auto; padding: 4px 14px; font-size: 11px; white-space: pre;
+  flex: 0 0 auto; margin: 0; padding: 4px 14px; font-size: 11px; line-height: 16px;
   color: var(--alt-text-color);
   border-top: 1px solid var(--border-color);
   background: var(--mild-background-color);
